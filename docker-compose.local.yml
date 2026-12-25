@@ -1,0 +1,14 @@
+# À ajouter seulement si un antivirus/proxy intercepte le HTTPS pendant le build.
+# Placer son certificat racine (PEM) dans certs/ca.pem, dossier ignoré par Git.
+services:
+  pricing-service:
+    build: { secrets: [ca] }
+  book-service-1:
+    build: { secrets: [ca] }
+  book-service-2:
+    build: { secrets: [ca] }
+  book-service-3:
+    build: { secrets: [ca] }
+secrets:
+  ca:
+    file: ./certs/ca.pem

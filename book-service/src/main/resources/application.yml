@@ -1,0 +1,48 @@
+server:
+  port: 8081
+
+pricing:
+  base-url: http://localhost:8082
+
+spring:
+  application:
+    name: book-service
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health,info,metrics"
+  endpoint:
+    health:
+      show-details: "always"
+      probes:
+        enabled: true
+
+resilience4j:
+  retry:
+    instances:
+      pricing:
+        maxAttempts: 3
+        waitDuration: 300ms
+        # Circuit ouvert : inutile de réessayer, on passe directement au fallback
+        ignoreExceptions:
+          - io.github.resilience4j.circuitbreaker.CallNotPermittedException
+  circuitbreaker:
+    instances:
+      pricing:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 2
+
+# Rend visibles les transitions CLOSED / OPEN / HALF_OPEN dans les logs
+logging:
+  level:
+    io.github.resilience4j: INFO

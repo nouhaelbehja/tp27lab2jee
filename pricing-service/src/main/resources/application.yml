@@ -1,0 +1,17 @@
+server:
+  port: 8082
+
+# Pourcentage de pannes simulées (0 = toujours disponible)
+pricing:
+  failure-rate: 30
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "health,info"
+  endpoint:
+    health:
+      show-details: "always"
+      probes:
+        enabled: true

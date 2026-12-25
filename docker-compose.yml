@@ -1,0 +1,70 @@
+name: tp27lab2jee
+
+# Configuration commune aux trois instances de book-service
+x-book: &book
+  build: ./book-service
+  image: tp27-book-service:1.0
+  environment:
+    SPRING_PROFILES_ACTIVE: docker
+    DB_USER: ${MYSQL_USER:-bookuser}
+    DB_PASSWORD: ${MYSQL_PASSWORD:-bookpass}
+    JAVA_TOOL_OPTIONS: -Xmx256m
+  # Wait strategy : démarrage seulement quand MySQL et pricing sont "healthy"
+  depends_on:
+    mysql: { condition: service_healthy }
+    pricing-service: { condition: service_healthy }
+  healthcheck:
+    test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health/readiness || exit 1"]
+    interval: 5s
+    timeout: 3s
+    retries: 30
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: bookdb
+      MYSQL_USER: ${MYSQL_USER:-bookuser}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-bookpass}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      # -h 127.0.0.1 : ignore le serveur temporaire (socket) de l'initialisation
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  pricing-service:
+    build: ./pricing-service
+    image: tp27-pricing-service:1.0
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx128m
+    ports:
+      - "${PRICING_PORT:-8082}:8082"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8082/actuator/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  book-service-1:
+    <<: *book
+    ports:
+      - "${BOOK1_PORT:-8081}:8081"
+
+  book-service-2:
+    <<: *book
+    ports:
+      - "${BOOK2_PORT:-8083}:8081"
+
+  book-service-3:
+    <<: *book
+    ports:
+      - "${BOOK3_PORT:-8084}:8081"
+
+volumes:
+  mysql_data:
